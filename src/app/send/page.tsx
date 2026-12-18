@@ -1,23 +1,7 @@
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { CourierClient } from '@trycourier/courier';
-import fetch from 'node-fetch';
 import SendForm from './components/Form';
-
-const courier = new CourierClient({
-    fetcher: async (args) => {
-        const response = await fetch(args.url, args);
-        const data = await response.json();
-        return {
-            body: data.data,
-            error: {},
-            ok: response.ok,
-            status: response.status,
-            rawResponse: response
-        };
-    },
-});
 
 export default async function SendPage() {
     return (

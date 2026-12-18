@@ -1,44 +1,32 @@
-import { CourierClient } from "@trycourier/courier";
-import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { courier, getSessionUserId } from "@/lib/server";
 
-const courier = new CourierClient({
-  authorizationToken: process.env.COURIER_AUTH_TOKEN!,
-});
+type Action = { content?: unknown; href?: unknown };
+const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.length > 0 && v.length <= max;
 
+// Sends a test message to the signed-in user's own inbox, never to a user named by the request.
 export async function POST(req: NextRequest) {
-  const cookieStore = await cookies();
-  const user_id = cookieStore.get("user_id")?.value;
+  const userId = await getSessionUserId();
+  const { title, body, actions } = await req.json().catch(() => ({}));
 
-  if (!user_id) {
-    return NextResponse.json({ error: "Missing user_id" }, { status: 400 });
+  if (!isText(title, 200) || !isText(body, 2000)) {
+    return NextResponse.json({ error: "A title and body are required" }, { status: 400 });
   }
+  const elements = (Array.isArray(actions) ? (actions as Action[]) : [])
+    .slice(0, 5)
+    .filter((a) => isText(a.content, 100) && isText(a.href, 2000) && /^https?:\/\//.test(a.href as string))
+    .map((a) => ({ type: "action" as const, content: a.content as string, href: a.href as string }));
 
-  const { title, body, actions } = await req.json();
-
-  const res = await courier.send({
+  const res = await courier().send.message({
     message: {
-      to: { user_id },
-      content: {
-        title,
-        body,
-        version: "2025-01-01",
-        ...(actions?.length
-          ? {
-              elements: actions.map((a: any) => ({
-                type: "action",
-                content: a.content,
-                href: a.href,
-              })),
-            }
-          : {}),
-      },
-      routing: {
-        method: "single",
-        channels: ["inbox"],
-      },
+      to: { user_id: userId },
+      content: { version: "2022-01-01", elements: [
+        { type: "meta", title },
+        { type: "text", content: body },
+        ...elements,
+      ] },
+      routing: { method: "single", channels: ["inbox"] },
     },
   });
-
   return NextResponse.json(res);
 }

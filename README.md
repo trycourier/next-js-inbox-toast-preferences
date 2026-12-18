@@ -22,7 +22,7 @@ This repository demonstrates a complete integration of Courier's notification fe
   - [@trycourier/react-inbox](https://github.com/trycourier/courier-react/tree/main/packages/react-inbox) - Inbox component
   - [@trycourier/react-preferences](https://github.com/trycourier/courier-react/tree/main/packages/react-preferences) - Preferences management
   - [@trycourier/react-toast](https://github.com/trycourier/courier-react/tree/main/packages/react-toast) - Toast notifications
-- [@trycourier/courier-node](https://github.com/trycourier/courier-node) - Server-side Courier integration
+- [@trycourier/courier](https://github.com/trycourier/courier-node) - Server-side Courier integration
 
 ## Project Structure
 
@@ -49,8 +49,8 @@ src/
 
 1. Clone the repository:
 ```bash
-git clone git@github.com:bwebs/courier-next-js-examples.git
-cd courier-next-js-examples
+git clone https://github.com/trycourier/next-js-inbox-toast-preferences.git
+cd next-js-inbox-toast-preferences
 ```
 
 2. Install dependencies:
@@ -65,10 +65,13 @@ cp .env.local.example .env.local
 
 4. Configure your environment variables in `.env.local`:
 ```env
-# Required: Your Courier API credentials
-COURIER_AUTH_TOKEN=your_auth_token_here
-NEXT_PUBLIC_COURIER_CLIENT_KEY=your_client_key_here
-NEXT_PUBLIC_COURIER_USER_ID=user@example.com
+# Server-side only: https://app.courier.com/settings/api-keys
+COURIER_API_KEY=your_api_key
+# The demo user this sample acts for (stands in for your logged-in user)
+COURIER_USER_ID=user@example.com
+# Optional
+NEXT_PUBLIC_COURIER_CLIENT_KEY=
+NEXT_PUBLIC_COURIER_TENANT_ID=
 ```
 
 ## Running the Application
@@ -90,16 +93,18 @@ The application uses WebSocket connections for real-time notifications. The setu
    - `inbox:write:events` - Permission to mark messages as read
    - `realtime:connect` - Permission to establish WebSocket connections
 
+   The response is `{ userId, token }`, so the client doesn't need to decode the JWT.
+
 2. **Token Expiration**: Tokens are set to expire after 24 hours for better user experience
 
 3. **WebSocket Connection**: The CourierProvider automatically establishes a WebSocket connection to `wss://realtime.courier.com/` using the generated token
 
 ## Security Considerations
 
-- The application uses JWT tokens for secure WebSocket connections and API access
-- Tokens are generated server-side and include specific scopes for each feature
-- User authentication should be implemented in a production environment
-- Consider implementing token refresh mechanisms for long-running sessions
+- Every API route acts for the user returned by `getSessionUserId()` in `src/lib/server.ts`. This sample has no login, so that is the `COURIER_USER_ID` demo user. Replace it with your own session lookup before deploying.
+- Routes never take a user id from the request. Otherwise any caller could read another user's profile (email, phone) or put messages in their inbox.
+- `/api/token` sends no CORS headers, so only your own pages can fetch a token. Tokens are scoped to one user's inbox and expire after 24 hours.
+- `COURIER_API_KEY` stays on the server. Never expose it with a `NEXT_PUBLIC_` prefix.
 
 ## Development Notes
 

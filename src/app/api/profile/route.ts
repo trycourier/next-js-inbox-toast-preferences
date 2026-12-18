@@ -1,24 +1,15 @@
-import { NextRequest } from 'next/server';
-import { NextResponse } from 'next/server';
-import { CourierClient } from '@trycourier/courier';
+import { NextResponse } from "next/server";
+import { courier, getSessionUserId } from "@/lib/server";
 
-const courier = new CourierClient({
-  authorizationToken: process.env.COURIER_AUTH_TOKEN!,
-});
-
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const user_id = searchParams.get('user_id');
-
-  if (!user_id) {
-    return NextResponse.json({ error: 'Missing user_id' }, { status: 400 });
-  }
-
+// Returns the signed-in user's own Courier profile. Profiles hold emails and
+// phone numbers, so this never takes a user id from the request.
+export async function GET() {
+  const userId = await getSessionUserId();
   try {
-    const profile = await courier.profiles.get(user_id);
-    return NextResponse.json(profile);
+    const { profile } = await courier().profiles.retrieve(userId);
+    return NextResponse.json({ userId, profile });
   } catch (err) {
-    console.error('Failed to fetch profile:', err);
-    return NextResponse.json({ error: 'Profile not found' }, { status: 500 });
+    console.error("Failed to fetch profile:", err);
+    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
   }
 }

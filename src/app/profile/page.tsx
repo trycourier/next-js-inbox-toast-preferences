@@ -4,26 +4,19 @@ import { useEffect, useState } from 'react';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import UserTable from '@/components/UserTable';
-import { jwtDecode } from 'jwt-decode';
-
-interface DecodedToken {
-  scope: string;
-  [key: string]: any;
-}
 
 export default function ProfilePage() {
   const [rows, setRows] = useState<{ label: string; value: string }[]>([]);
 
   useEffect(() => {
     const loadProfile = async () => {
-      const token = localStorage.getItem('courier_token');
-      if (!token) return;
-
-      const decoded = jwtDecode<DecodedToken>(token);
-      const user_id = decoded.scope.replace('user_id:', '');
-
-      const res = await fetch(`/api/profile?user_id=${user_id}`);
+      const res = await fetch('/api/profile');
       const data = await res.json();
+      if (!res.ok) {
+        setRows([{ label: 'error', value: data.error ?? `HTTP ${res.status}` }]);
+        return;
+      }
+      const user_id: string = data.userId;
 
       const profileRows = Object.entries(data.profile || {}).map(
         ([label, value]) => ({
